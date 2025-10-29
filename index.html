@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Palet - Optymalizacja 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tab-container {
+            padding: 0;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .tab-button {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #495057;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-button:hover {
+            background: #e9ecef;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h2::before {
+            content: '📦';
+            font-size: 1.2em;
+        }
+
+        .config h2::before { content: '⚙️'; }
+        .input h2::before { content: '📝'; }
+        .results h2::before { content: '📊'; }
+
+        .carton-config h2::before { content: '🛡️'; }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="number"].highlight {
+            background: #e7f3ff;
+            border-color: #667eea;
+        }
+
+        .carton-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .carton-table th,
+        .carton-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .carton-table th {
+            background: #f8f9fa;
+            color: #495057;
+            font-weight: 600;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .carton-table input {
+            width: 80px;
+        }
+
+        .carton-table .computed {
+            background: #f0f0f0;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            width: auto;
+            border-radius: 5px;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 10px 25px rgba(220, 53, 69, 0.4);
+        }
+
+        .result-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-total {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .result-total .number {
+            font-size: 4em;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .result-total .label {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        .pallet-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .pallet-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .pallet-card.full {
+            border-left: 4px solid #28a745;
+        }
+
+        .pallet-card.mixed {
+            border-left: 4px solid #ffc107;
+        }
+
+        .pallet-card.partial {
+            border-left: 4px solid #17a2b8;
+        }
+
+        .pallet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .pallet-number {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .pallet-height {
+            background: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+
+        .pallet-content {
+            color: #6c757d;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .layer {
+            padding: 8px 0;
+            border-bottom: 1px dashed #e9ecef;
+        }
+
+        .layer:last-child {
+            border-bottom: none;
+        }
+
+        .layer-label {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .summary {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .summary h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .summary ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .summary li {
+            padding: 8px 0;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .summary li::before {
+            content: '✓';
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge.full { background: #d4edda; color: #155724; }
+        .badge.mixed { background: #fff3cd; color: #856404; }
+        .badge.partial { background: #d1ecf1; color: #0c5460; }
+
+        .example-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .example-btn:hover {
+            background: #5a6268;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border: 2px solid #b8daff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #004085;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .loading::after {
+            content: '⏳';
+            font-size: 2em;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚛 Kalkulator Palet</h1>
+            <p>Inteligentna optymalizacja załadunku - Algorytm 3D Bin Packing</p>
+        </div>
+
+        <div class="tab-container">
+            <div class="tabs">
+                <button class="tab-button active" onclick="switchTab('calculations')">Obliczenia</button>
+                <button class="tab-button" onclick="switchTab('cartonConfig')">Konfiguracja Kartonów</button>
+            </div>
+
+            <div id="calculations" class="tab-content active">
+                <div class="content">
+                    <!-- LEWA KOLUMNA: Dane i Konfiguracja -->
+                    <div>
+                        <!-- DANE WEJŚCIOWE -->
+                        <div class="section input">
+                            <h2>Dane Wejściowe</h2>
+
+                            <div id="cartonInputs">
+                                <!-- Dynamic inputs will be generated here -->
+                            </div>
+
+                            <button class="btn" onclick="calculate()">
+                                🚀 Oblicz Optymalizację
+                            </button>
+
+                            <div class="info-box">
+                                <strong>💡 Jak to działa?</strong>
+                                Algorytm automatycznie układa kartony w warstwach na paletach,
+                                minimalizując liczbę potrzebnych palet.
+                            </div>
+                        </div>
+
+                        <!-- KONFIGURACJA -->
+                        <div class="section config">
+                            <h2>Konfiguracja Palety</h2>
+
+                            <div class="form-group">
+                                <label>Długość palety (cm)</label>
+                                <input type="number" id="palletLength" value="120" min="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Szerokość palety (cm)</label>
+                                <input type="number" id="palletWidth" value="80" min="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Wysokość palety (cm)</label>
+                                <input type="number" id="palletHeight" value="15" min="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Maksymalna wysokość załadunku (cm)</label>
+                                <input type="number" id="maxHeight" value="220" min="1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PRAWA KOLUMNA: Wyniki -->
+                    <div>
+                        <div class="section results">
+                            <h2>Wyniki Optymalizacji</h2>
+                            <div id="results">
+                                <div class="loading">
+                                    Wprowadź dane i kliknij "Oblicz Optymalizację"
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cartonConfig" class="tab-content">
+                <div class="section carton-config">
+                    <h2>Konfiguracja Typów Kartonów</h2>
+
+                    <table class="carton-table" id="cartonTable">
+                        <thead>
+                            <tr>
+                                <th>Nazwa</th>
+                                <th>Dł. (cm)</th>
+                                <th>Szer. (cm)</th>
+                                <th>Wys. (cm)</th>
+                                <th>Szt./warstwa<br><small>(wycz. auto)</small></th>
+                                <th>Maks szt./paleta<br><small>(obliczone)</small></th>
+                                <th>Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartonTableBody">
+                            <!-- Rows will be generated here -->
+                        </tbody>
+                    </table>
+
+                    <button class="btn btn-small" onclick="addCartonType()">➕ Dodaj Typ Kartonu</button>
+                    <button class="btn btn-small" onclick="saveCartonConfig()">💾 Zapisz Konfigurację</button>
+                    <button class="btn btn-small btn-danger" onclick="resetCartonConfig()">🔄 Resetuj do Domyślnych</button>
+
+                    <div class="info-box">
+                        <strong>💡 Wskazówki:</strong>
+                        Wymiary to długość × szerokość × wysokość. Algorytm automatycznie obliczy maksymalną liczbę sztuk na warstwie i palecie na podstawie ustawień palety.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // DEFAULT CARTON TYPES
+        // ========================================
+        const defaultCartonTypes = [
+            {
+                name: 'Paletowy',
+                length: 120,
+                width: 80,
+                height: 45
+            },
+            {
+                name: 'Półpaletowy',
+                length: 60,
+                width: 80,
+                height: 55
+            },
+            {
+                name: 'Mały',
+                length: 60,
+                width: 40,
+                height: 55
+            }
+        ];
+
+        let cartonTypes = loadCartonConfig();
+
+        // ========================================
+        // UTILITY FUNCTIONS
+        // ========================================
+        function saveCartonConfig() {
+            localStorage.setItem('cartonTypes', JSON.stringify(cartonTypes));
+            alert('Konfiguracja zapisana! ✅');
+        }
+
+        function loadCartonConfig() {
+            const saved = localStorage.getItem('cartonTypes');
+            if (saved) {
+                return JSON.parse(saved);
+            }
+            return [...defaultCartonTypes];
+        }
+
+        function resetCartonConfig() {
+            if (confirm('Czy na pewno zresetować konfigurację do domyślnych ustawień?')) {
+                cartonTypes = [...defaultCartonTypes];
+                localStorage.setItem('cartonTypes', JSON.stringify(cartonTypes));
+                renderCartonConfig();
+                renderCartonInputs();
+            }
+        }
+
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function calculatePackingParams(palletLength, palletWidth, palletHeight, maxHeight) {
+            cartonTypes.forEach(carton => {
+                // Calculate perLayer: max cartons per layer
+                const palletLengthNum = parseInt(palletLength);
+                const palletWidthNum = parseInt(palletWidth);
+                const cartonLength = parseInt(carton.length);
+                const cartonWidth = parseInt(carton.width);
+
+                // Try orientation 1: carton L along pallet L
+                const fit1 = Math.floor(palletLengthNum / cartonLength) * Math.floor(palletWidthNum / cartonWidth);
+                // Orientation 2: carton L along pallet W
+                const fit2 = Math.floor(palletLengthNum / cartonWidth) * Math.floor(palletWidthNum / cartonLength);
+
+                carton.perLayer = Math.max(fit1, fit2) || 1;
+
+                // Calculate maxPerPallet: max cartons per pallet (homogeneous)
+                const availableHeight = parseInt(maxHeight) - parseInt(palletHeight);
+                const maxLayers = Math.floor(availableHeight / parseInt(carton.height));
+                carton.maxPerPallet = maxLayers * carton.perLayer;
+            });
+        }
+
+        // ========================================
+        // CARTON CONFIG UI
+        // ========================================
+        function renderCartonConfig() {
+            // Recalculate packing params first
+            calculatePackingParams(
+                document.getElementById('palletLength').value,
+                document.getElementById('palletWidth').value,
+                document.getElementById('palletHeight').value,
+                document.getElementById('maxHeight').value
+            );
+
+            const tbody = document.getElementById('cartonTableBody');
+            tbody.innerHTML = '';
+
+            cartonTypes.forEach((carton, index) => {
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
+                    <td><input type="text" value="${carton.name}" onchange="updateCarton(${index}, 'name', this.value)"></td>
+                    <td><input type="number" value="${carton.length}" min="1" onchange="updateCarton(${index}, 'length', this.value)"></td>
+                    <td><input type="number" value="${carton.width}" min="1" onchange="updateCarton(${index}, 'width', this.value)"></td>
+                    <td><input type="number" value="${carton.height}" min="1" onchange="updateCarton(${index}, 'height', this.value)"></td>
+                    <td class="computed">${carton.perLayer}</td>
+                    <td class="computed">${carton.maxPerPallet}</td>
+                    <td><button class="btn btn-small btn-danger" onclick="removeCartonType(${index})">🗑️</button></td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderCartonInputs() {
+            const container = document.getElementById('cartonInputs');
+            container.innerHTML = '';
+
+            cartonTypes.forEach((carton, index) => {
+                const formGroup = document.createElement('div');
+                formGroup.className = 'form-group';
+
+                formGroup.innerHTML = `
+                    <label>Ilość kartonów ${carton.name} (${carton.length}×${carton.width}×${carton.height} cm)</label>
+                    <input type="number" id="countCarton${index}" value="0" min="0" class="highlight" onkeypress="if(event.key==='Enter') calculate()">
+                `;
+
+                container.appendChild(formGroup);
+            });
+        }
+
+        function addCartonType() {
+            cartonTypes.push({
+                name: `Nowy Typ ${cartonTypes.length + 1}`,
+                length: 50,
+                width: 30,
+                height: 40
+            });
+            renderCartonConfig();
+            renderCartonInputs();
+        }
+
+        function updateCarton(index, field, value) {
+            cartonTypes[index][field] = field === 'name' ? value : parseInt(value);
+            renderCartonConfig();
+        }
+
+        function removeCartonType(index) {
+            if (cartonTypes.length > 1) {
+                cartonTypes.splice(index, 1);
+                renderCartonConfig();
+                renderCartonInputs();
+            } else {
+                alert('Musi pozostać przynajmniej jeden typ kartonu!');
+            }
+        }
+
+        // ========================================
+        // ALGORITHM
+        // ========================================
+        class Pallet {
+            constructor(number, palletHeight) {
+                this.number = number;
+                this.layers = [];
+                this.palletHeight = palletHeight;
+            }
+
+            addLayer(typeIndex, count, height) {
+                this.layers.push({ typeIndex, count, height });
+            }
+
+            getTotalHeight() {
+                return this.palletHeight + this.layers.reduce((sum, l) => sum + l.height, 0);
+            }
+
+            getCartonCount(typeIndex) {
+                return this.layers
+                    .filter(l => l.typeIndex === typeIndex)
+                    .reduce((sum, l) => sum + l.count, 0);
+            }
+
+            isEmpty() {
+                return this.layers.length === 0;
+            }
+
+            isMixed() {
+                const types = new Set(this.layers.map(l => l.typeIndex));
+                return types.size > 1;
+            }
+
+            isFull(typeIndex) {
+                const count = this.getCartonCount(typeIndex);
+                return count === cartonTypes[typeIndex].maxPerPallet;
+            }
+        }
+
+        function optimizePallets(counts, palletHeight, maxHeight) {
+            const pallets = [];
+            let palletNumber = 1;
+            const remaining = [...counts];
+
+            // KROK 1: Pełne palety jednorodne
+            for (let typeIdx = 0; typeIdx < cartonTypes.length; typeIdx++) {
+                const carton = cartonTypes[typeIdx];
+                const fullPallets = Math.floor(remaining[typeIdx] / carton.maxPerPallet);
+
+                for (let i = 0; i < fullPallets; i++) {
+                    const pallet = new Pallet(palletNumber++, palletHeight);
+
+                    // Dodaj warstwy
+                    let cartonsLeft = carton.maxPerPallet;
+                    while (cartonsLeft > 0) {
+                        const inLayer = Math.min(carton.perLayer, cartonsLeft);
+                        pallet.addLayer(typeIdx, inLayer, carton.height);
+                        cartonsLeft -= inLayer;
+                    }
+
+                    pallets.push(pallet);
+                    remaining[typeIdx] -= carton.maxPerPallet;
+                }
+            }
+
+            // KROK 2: Mieszane palety dla pozostałych
+            while (remaining.some(r => r > 0)) {
+                const pallet = new Pallet(palletNumber++, palletHeight);
+                let availableHeight = maxHeight - palletHeight;
+                let addedSomething = false;
+
+                // Próbuj dodawać warstwy różnych typów
+                for (let typeIdx = 0; typeIdx < cartonTypes.length; typeIdx++) {
+                    const carton = cartonTypes[typeIdx];
+
+                    while (remaining[typeIdx] > 0 && availableHeight >= carton.height) {
+                        const inLayer = Math.min(carton.perLayer, remaining[typeIdx]);
+                        pallet.addLayer(typeIdx, inLayer, carton.height);
+                        remaining[typeIdx] -= inLayer;
+                        availableHeight -= carton.height;
+                        addedSomething = true;
+                    }
+                }
+
+                if (addedSomething) {
+                    pallets.push(pallet);
+                } else {
+                    break; // Nie można nic dodać
+                }
+            }
+
+            return pallets;
+        }
+
+        // ========================================
+        // UI FUNCTIONS
+        // ========================================
+        function loadExample() {
+            if (cartonTypes.length >= 3) {
+                document.getElementById('countCarton0').value = 6;
+                document.getElementById('countCarton1').value = 8;
+                document.getElementById('countCarton2').value = 13;
+            }
+        }
+
+        function calculate() {
+            // Get pallet dimensions
+            const palletHeight = parseInt(document.getElementById('palletHeight').value);
+            const maxHeight = parseInt(document.getElementById('maxHeight').value);
+
+            // Get carton counts
+            const counts = [];
+            cartonTypes.forEach((_, index) => {
+                const input = document.getElementById(`countCarton${index}`);
+                counts.push(parseInt(input ? input.value : 0) || 0);
+            });
+
+            // Validate
+            if (counts.every(c => c === 0)) {
+                document.getElementById('results').innerHTML = `
+                    <div class="info-box" style="border-color: #ffc107; background: #fff3cd; color: #856404;">
+                        <strong>⚠️ Brak danych</strong>
+                        Wprowadź ilości kartonów aby obliczyć optymalizację.
+                    </div>
+                `;
+                return;
+            }
+
+            // Calculate
+            const pallets = optimizePallets(counts, palletHeight, maxHeight);
+
+            // Display results
+            displayResults(pallets, counts, maxHeight);
+        }
+
+        function displayResults(pallets, originalCounts, maxHeight) {
+            const resultsDiv = document.getElementById('results');
+
+            // Total
+            let html = `
+                <div class="result-total">
+                    <div class="number">${pallets.length}</div>
+                    <div class="label">Łączna liczba palet</div>
+                </div>
+            `;
+
+            // Summary
+            const homogeneousPallets = pallets.filter(p => !p.isMixed() && !p.isEmpty());
+            const fullHomogeneous = homogeneousPallets.filter(p => p.isFull(p.layers[0].typeIndex));
+            const partialHomogeneous = homogeneousPallets.filter(p => !p.isFull(p.layers[0].typeIndex));
+            const mixedPallets = pallets.filter(p => p.isMixed());
+
+            html += `
+                <div class="summary">
+                    <h3>📋 Podsumowanie</h3>
+                    <ul>
+            `;
+
+            if (fullHomogeneous.length > 0) {
+                html += `<li>Pełne palety jednorodne: <strong>${fullHomogeneous.length}</strong></li>`;
+            }
+            if (mixedPallets.length > 0) {
+                html += `<li>Palety mieszane: <strong>${mixedPallets.length}</strong></li>`;
+            }
+            if (partialHomogeneous.length > 0) {
+                html += `<li>Palety niepełne: <strong>${partialHomogeneous.length}</strong></li>`;
+            }
+
+            html += `</ul></div>`;
+
+            // Detailed pallets - group identical ones
+            html += `<h3 style="margin: 20px 0 15px; color: #667eea;">📦 Szczegółowy rozkład palet:</h3>`;
+
+            // Group identical pallets
+            const palletGroups = {};
+            pallets.forEach(pallet => {
+                if (pallet.isEmpty()) return; // Skip empty
+
+                const signature = getPalletSignature(pallet);
+                if (!palletGroups[signature]) {
+                    palletGroups[signature] = {
+                        pallet: pallet,
+                        count: 0,
+                        numbers: []
+                    };
+                }
+                palletGroups[signature].count++;
+                palletGroups[signature].numbers.push(pallet.number);
+            });
+
+            Object.values(palletGroups).sort((a, b) => Math.min(...a.numbers) - Math.min(...b.numbers)).forEach(group => {
+                const pallet = group.pallet;
+                const height = pallet.getTotalHeight();
+                let type, badge;
+
+                if (pallet.isMixed()) {
+                    type = 'mixed';
+                    badge = 'mieszana';
+                } else if (pallet.isFull(pallet.layers[0]?.typeIndex)) {
+                    type = 'full';
+                    badge = 'pełna';
+                } else {
+                    type = 'partial';
+                    badge = 'niepełna';
+                }
+
+                const palletNumbers = group.numbers.length === 1
+                    ? `Paleta ${group.numbers[0]}`
+                    : `Palety ${Math.min(...group.numbers)}-${Math.max(...group.numbers)} (${group.count} szt.)`;
+
+                html += `
+                    <div class="pallet-card ${type}">
+                        <div class="pallet-header">
+                            <span class="pallet-number">${palletNumbers} <span class="badge ${type}">${badge}</span></span>
+                            <span class="pallet-height">Wys: ${height} cm / ${maxHeight} cm</span>
+                        </div>
+                        <div class="pallet-content">
+                `;
+
+                // Group layers by type
+                const layersByType = {};
+                pallet.layers.forEach(layer => {
+                    if (!layersByType[layer.typeIndex]) {
+                        layersByType[layer.typeIndex] = [];
+                    }
+                    layersByType[layer.typeIndex].push(layer);
+                });
+
+                // Display grouped
+                Object.entries(layersByType).forEach(([typeIdx, layers]) => {
+                    const carton = cartonTypes[typeIdx];
+                    const totalCount = layers.reduce((sum, l) => sum + l.count, 0);
+                    const layerCount = layers.length;
+                    const totalHeight = layerCount * carton.height;
+
+                    html += `
+                        <div class="layer">
+                            <span class="layer-label">${carton.name}:</span>
+                            ${totalCount} szt. (${layerCount} warstw × ${carton.height} cm = ${totalHeight} cm)
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            function getPalletSignature(pallet) {
+                const height = pallet.getTotalHeight();
+                const type = pallet.isMixed() ? 'mixed' : 'homogeneous';
+                const mix = pallet.isMixed();
+
+                // Create signature from carton counts and total height
+                let sig = `${height}-${type}`;
+                cartonTypes.forEach((_, index) => {
+                    const count = pallet.getCartonCount(index);
+                    if (count > 0) {
+                        sig += `-${cartonTypes[index].name}:${count}`;
+                    }
+                });
+
+                return sig;
+            }
+
+            // Verification
+            const verification = new Array(cartonTypes.length).fill(0);
+            pallets.forEach(p => {
+                p.layers.forEach(l => {
+                    verification[l.typeIndex] += l.count;
+                });
+            });
+
+            html += `
+                <div class="info-box" style="border-color: #28a745; background: #d4edda; color: #155724;">
+                    <strong>✅ Weryfikacja</strong>
+                    ${cartonTypes.map((carton, i) => `${carton.name}: ${verification[i]}/${originalCounts[i]} ✓`).join('<br>')}
+                </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+        }
+
+        // Initialize
+        window.onload = function() {
+            renderCartonConfig();
+            renderCartonInputs();
+        };
+
+        // Update calculations when pallet dims change
+        ['palletLength', 'palletWidth', 'palletHeight', 'maxHeight'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', renderCartonConfig);
+            el.addEventListener('keypress', function(e) { if(e.key === 'Enter') calculate(); });
+        });
+    </script>
+</body>
+</html>

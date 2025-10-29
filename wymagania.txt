@@ -1,0 +1,37 @@
+Potrzebuję excela do obliczania ilości potrzebnych euro palet do załadunku
+
+Euro paleta ma wymiary 120x80 i 15 cm wysokości
+
+Wysokość załadunku palety i kartonów nie może przekraczać 220 cm
+
+Mamy 3 rodzaje kartonów
+karton paletowy 120x80 i wys 45
+karton półpaletowy 60x80 i wys 55
+karton mały 60x40 i wys 55
+
+Na jedną paletę mieści się
+4 kartony paletowe
+6 kartonów półpaletowych
+12 kartonów małych
+jeżeli nie mieszamy
+
+I teraz chodzi o to żeby excel miał te wszystkie wartośrodzajemci ładnie i jasno powspisywane - pozwalając na edycję
+
+Ale główny cel excela to pobranie od użytkownika wiadomości:
+- ile będzie kartonów paletowych
+- ile będzie kartonów półpaletowych
+- ile będzie kartonów małych
+
+i na podstawie tego excel ma wyliczyć że będzie potrzebne X palet do załadunku
+
+Przykład:
+Mam do załadunku: 
+6 kartonów paletowych
+8 kartonów półpaletowych
+13 kartonów małych
+
+to teraz excel mi powie, że będzie 
+1 paleta z 4 kartonami paletowymi
+1 paleta z 6 kartonami półpaletowymi
+1 paleta z 12 kartonami małymi
+1 paleta gdzie damy 2 kartony paletowe, 2 kartony półpaletowe i 1 karton mały (bo się zmieszczą)
